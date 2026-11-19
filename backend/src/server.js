@@ -45,7 +45,21 @@ app.use("/api/crop", cropRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/admin", adminRoutes);
 
-// ─── Health Check ────────────────────────────────────────────
+// ─── Health Check & Root ─────────────────────────────────────
+app.get("/", (req, res) => {
+  res.json({
+    status: "ok",
+    message: "🌱 CropCare AI Backend API is live and running!",
+    endpoints: {
+      health: "/api/health",
+      auth: "/api/auth",
+      crop: "/api/crop",
+      dashboard: "/api/dashboard",
+      admin: "/api/admin"
+    }
+  });
+});
+
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", message: "CropCare AI Backend is running 🌱" });
 });
