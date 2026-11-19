@@ -67,17 +67,21 @@ async function predictCrop(req, res) {
       explanation += " " + actionSuggestions.join(" ");
     }
 
-    // Save to MongoDB
-    const prediction = await CropPrediction.create({
-      user: req.user.id,
-      locationData: { state, district },
-      season,
-      farmerObservations: { soilColor, soilTexture, waterDrainage },
-      weatherData: { temperature: temperature || null, humidity: humidity || null, rainfall: rainfall || null },
-      predictedCrop,
-      confidenceScore: confidence,
-      alternatives
-    });
+    // Save to MongoDB (with safe catch so recommendation never fails if DB is slow)
+    try {
+      await CropPrediction.create({
+        user: req.user.id,
+        locationData: { state, district },
+        season,
+        farmerObservations: { soilColor, soilTexture, waterDrainage },
+        weatherData: { temperature: temperature || null, humidity: humidity || null, rainfall: rainfall || null },
+        predictedCrop,
+        confidenceScore: confidence,
+        alternatives
+      });
+    } catch (saveErr) {
+      console.warn("DB save warning (non-fatal):", saveErr.message);
+    }
 
     res.json({
       crop: predictedCrop,

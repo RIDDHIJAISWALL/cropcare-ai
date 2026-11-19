@@ -39,6 +39,14 @@ initialize();
 app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: "10mb" }));
 
+// Ensure database connection on serverless requests
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+  } catch (_) {}
+  next();
+});
+
 // ─── Routes ──────────────────────────────────────────────────
 app.use("/api/auth", authRoutes);
 app.use("/api/crop", cropRoutes);
