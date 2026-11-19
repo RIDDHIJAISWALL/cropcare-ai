@@ -30,8 +30,8 @@ export function AuthProvider({ children }) {
     return res.data;
   };
 
-  const register = async (name, email, password, location) => {
-    const res = await API.post("/auth/register", { name, email, password, location });
+  const register = async (name, email, password, location, securityQuestion, securityAnswer) => {
+    const res = await API.post("/auth/register", { name, email, password, location, securityQuestion, securityAnswer });
     localStorage.setItem("cropcare_token", res.data.token);
     setUser(res.data.user);
     return res.data;

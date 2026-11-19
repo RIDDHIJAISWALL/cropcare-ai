@@ -198,6 +198,21 @@
   padding: 80px 0;
 }
 
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(300px, 460px));
+  justify-content: center;
+  gap: 28px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+@media (max-width: 768px) {
+  .features-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 .feature-card {
   padding: 32px;
   transition: all 0.3s ease;

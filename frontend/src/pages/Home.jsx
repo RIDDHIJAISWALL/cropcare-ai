@@ -37,8 +37,8 @@ export default function Home() {
             Smarter Farming,<br />Healthier Crops.
           </h1>
           <p className="hero-subtitle">
-            Harness machine learning to get instant crop recommendations,
-            detect plant diseases from photos, and track your farm's health
+            Harness machine learning to get instant crop recommendations
+            and track your farm's health
             — all in one powerful platform.
           </p>
           <div className="hero-actions">
@@ -46,20 +46,13 @@ export default function Home() {
               Get Crop Advice
               <ArrowRight size={16} />
             </Link>
-            <Link to="/disease-detection" className="btn btn-hero-secondary btn-lg">
-              Check Plant Health
-            </Link>
           </div>
           <div className="hero-stats">
             <div className="hero-stat">
               <span className="hero-stat-value">22+</span>
               <span className="hero-stat-label">Crops Supported</span>
             </div>
-            <div className="hero-stat-divider"></div>
-            <div className="hero-stat">
-              <span className="hero-stat-value">38+</span>
-              <span className="hero-stat-label">Disease Classes</span>
-            </div>
+
             <div className="hero-stat-divider"></div>
             <div className="hero-stat">
               <span className="hero-stat-value">95%</span>
@@ -78,7 +71,7 @@ export default function Home() {
             <p className="section-subtitle">Powerful AI tools built for modern agriculture.</p>
           </div>
 
-          <div className="grid-3 features-grid">
+          <div className="features-grid">
             <div className="glass-card feature-card slide-up" style={{ animationDelay: "0.05s" }}>
               <div className="feature-icon icon-green">
                 <FlaskConical size={22} />
@@ -89,20 +82,6 @@ export default function Home() {
                 rainfall. The model suggests which crop fits best.
               </p>
               <Link to="/crop-recommendation" className="feature-link">
-                Try it <ArrowRight size={14} />
-              </Link>
-            </div>
-
-            <div className="glass-card feature-card slide-up" style={{ animationDelay: "0.15s" }}>
-              <div className="feature-icon icon-teal">
-                <Leaf size={22} />
-              </div>
-              <h3>Disease Detection</h3>
-              <p>
-                Upload a photo of a leaf. The image model identifies potential
-                diseases and gives you a confidence score.
-              </p>
-              <Link to="/disease-detection" className="feature-link">
                 Try it <ArrowRight size={14} />
               </Link>
             </div>
@@ -166,13 +145,6 @@ export default function Home() {
               <p>Track your soil health over time with nutrient trend analysis.</p>
             </div>
 
-            <div className="extra-card slide-up" style={{ animationDelay: "0.25s" }}>
-              <div className="extra-icon">
-                <ShieldCheck size={24} />
-              </div>
-              <h4>Disease Prevention</h4>
-              <p>Proactive tips and alerts to protect your crops before problems arise.</p>
-            </div>
 
             <div className="extra-card slide-up" style={{ animationDelay: "0.3s" }}>
               <div className="extra-icon">
@@ -259,17 +231,6 @@ export default function Home() {
               </div>
             </div>
 
-            <div className="trust-card slide-up" style={{ animationDelay: "0.15s" }}>
-              <div className="trust-quote">"</div>
-              <p>I caught a leaf blight early thanks to the disease detection. My entire harvest was saved!</p>
-              <div className="trust-author">
-                <div className="trust-avatar">P</div>
-                <div>
-                  <strong>Priya Sharma</strong>
-                  <span>Rice Farmer, Maharashtra</span>
-                </div>
-              </div>
-            </div>
 
             <div className="trust-card slide-up" style={{ animationDelay: "0.25s" }}>
               <div className="trust-quote">"</div>

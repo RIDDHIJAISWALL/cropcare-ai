@@ -1,36 +1,35 @@
 const CropPrediction = require("../models/CropPrediction");
-const DiseasePrediction = require("../models/DiseasePrediction");
 
 async function getDashboardHistory(req, res) {
   try {
     const userId = req.user.id;
 
-    // Fetch both collections
-    const crops = await CropPrediction.find({ user: userId }).lean();
-    const diseases = await DiseasePrediction.find({ user: userId }).lean();
+    // Fetch crop predictions
+    const crops = await CropPrediction.find({ user: userId }).sort({ createdAt: -1 }).lean();
 
-    // Map and combine
-    const cropHistory = crops.map(c => ({
-      id: c._id,
-      type: "crop",
-      result: c.predictedCrop,
-      confidenceScore: c.confidenceScore,
-      details: `N:${c.soilData.nitrogen}, P:${c.soilData.phosphorus}, K:${c.soilData.potassium}, pH:${c.soilData.ph}`,
-      createdAt: c.createdAt
-    }));
+    // Map to frontend history format
+    const history = crops.map(c => {
+      // Build details string based on new schema
+      let details = "";
+      if (c.locationData && c.locationData.district) {
+        details += `${c.locationData.district}, ${c.locationData.state}`;
+      } else {
+        details += "Unknown Location";
+      }
+      
+      if (c.season) {
+        details += ` | ${c.season}`;
+      }
 
-    const diseaseHistory = diseases.map(d => ({
-      id: d._id,
-      type: "disease",
-      plantName: d.plantName,
-      result: d.diseaseName,
-      confidenceScore: d.confidenceScore,
-      remedies: d.remedies,
-      createdAt: d.createdAt
-    }));
-
-    // Merge and sort by newest first
-    const history = [...cropHistory, ...diseaseHistory].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      return {
+        id: c._id,
+        type: "crop",
+        result: c.predictedCrop,
+        confidenceScore: c.confidenceScore,
+        details: details,
+        createdAt: c.createdAt
+      };
+    });
 
     res.json({ history });
   } catch (err) {
@@ -39,4 +38,22 @@ async function getDashboardHistory(req, res) {
   }
 }
 
-module.exports = { getDashboardHistory };
+async function deleteHistoryRecord(req, res) {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    const result = await CropPrediction.findOneAndDelete({ _id: id, user: userId });
+    
+    if (!result) {
+      return res.status(404).json({ error: "Record not found or unauthorized" });
+    }
+
+    res.json({ message: "Record deleted successfully" });
+  } catch (err) {
+    console.error("Delete history error:", err);
+    res.status(500).json({ error: "Failed to delete record." });
+  }
+}
+
+module.exports = { getDashboardHistory, deleteHistoryRecord };

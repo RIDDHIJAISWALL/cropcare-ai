@@ -25,8 +25,19 @@ export default function Dashboard() {
     );
   }
 
-  const cropCount = history.filter(h => h.type === 'crop').length;
-  const diseaseCount = history.filter(h => h.type === 'disease').length;
+  const cropCount = history.length;
+  const uniqueCrops = new Set(history.map(h => h.result)).size;
+
+  const handleDelete = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this record?")) return;
+    try {
+      await API.delete(`/dashboard/history/${id}`);
+      setHistory(history.filter(h => h.id !== id));
+      toast.success("Record deleted");
+    } catch (err) {
+      toast.error("Failed to delete record");
+    }
+  };
 
   return (
     <div className="dashboard-page page-wrapper">
@@ -41,21 +52,15 @@ export default function Dashboard() {
         {/* ─── Stats ─── */}
         <div className="grid-3 dash-stats slide-up">
           <div className="glass-card stat-card">
-            <FlaskConical size={28} style={{ color: "var(--color-primary-light)", marginBottom: 8 }} />
-            <div className="stat-value">{cropCount}</div>
-            <div className="stat-label">Crop Predictions</div>
-          </div>
-          <div className="glass-card stat-card">
-            <Leaf size={28} style={{ color: "var(--color-secondary)", marginBottom: 8 }} />
-            <div className="stat-value">{diseaseCount}</div>
-            <div className="stat-label">Disease Checks</div>
-          </div>
-          <div className="glass-card stat-card">
             <Clock size={28} style={{ color: "var(--color-accent)", marginBottom: 8 }} />
-            <div className="stat-value">
-              {history.length}
-            </div>
-            <div className="stat-label">Total Analyses</div>
+            <div className="stat-value">{cropCount}</div>
+            <div className="stat-label">Total Predictions</div>
+          </div>
+
+          <div className="glass-card stat-card">
+            <FlaskConical size={28} style={{ color: "var(--color-primary-light)", marginBottom: 8 }} />
+            <div className="stat-value">{uniqueCrops}</div>
+            <div className="stat-label">Unique Crops Recommended</div>
           </div>
         </div>
 
@@ -65,7 +70,7 @@ export default function Dashboard() {
             <Clock size={20} /> Your Prediction History
           </h2>
           {history.length === 0 ? (
-            <p className="empty-text">No predictions yet. Try predicting a crop or disease!</p>
+            <p className="empty-text">No predictions yet. Try predicting a crop!</p>
           ) : (
             <div style={{ overflowX: "auto" }}>
               <table className="data-table">
@@ -76,33 +81,31 @@ export default function Dashboard() {
                     <th>Result</th>
                     <th>Confidence</th>
                     <th>Date</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {history.map((item) => (
                     <tr key={item.id}>
                       <td>
-                        {item.type === 'crop' ? (
-                          <span style={{ color: 'var(--color-primary-light)', fontWeight: 'bold' }}><FlaskConical size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }}/> Crop</span>
-                        ) : (
-                          <span style={{ color: 'var(--color-secondary)', fontWeight: 'bold' }}><Leaf size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }}/> Disease</span>
-                        )}
+                        <span style={{ color: 'var(--color-primary-light)', fontWeight: 'bold' }}><FlaskConical size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 4 }}/> Crop</span>
                       </td>
                       <td style={{ fontSize: '0.9rem', color: 'var(--color-text-dim)' }}>
-                        {item.type === 'crop' ? item.details : `Plant: ${item.plantName}`}
+                        {item.details}
                       </td>
                       <td style={{ fontWeight: 600, textTransform: "capitalize" }}>
-                        {item.type === 'disease' && item.result === 'Healthy' ? (
-                          <span className="badge badge-success">Healthy ✅</span>
-                        ) : (
-                          item.result
-                        )}
+                        {item.result}
                       </td>
                       <td>
                         <span className="badge badge-success">{Math.round(item.confidenceScore * 100) || 95}%</span>
                       </td>
                       <td style={{ color: "var(--color-text-dim)" }}>
                         {new Date(item.createdAt).toLocaleString()}
+                      </td>
+                      <td>
+                        <button onClick={() => handleDelete(item.id)} className="btn btn-secondary btn-sm" style={{ padding: "4px 8px", fontSize: "0.8rem", color: "red", borderColor: "red", backgroundColor: "transparent" }}>
+                          Delete
+                        </button>
                       </td>
                     </tr>
                   ))}

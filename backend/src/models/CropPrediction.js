@@ -6,16 +6,22 @@ const cropPredictionSchema = new mongoose.Schema({
     ref: 'User',
     required: true
   },
-  soilData: {
-    nitrogen: Number,
-    phosphorus: Number,
-    potassium: Number,
-    ph: Number,
+  locationData: {
+    state: String,
+    district: String,
+  },
+  season: {
+    type: String,
+  },
+  farmerObservations: {
+    soilColor: String,
+    soilTexture: String,
+    waterDrainage: String
   },
   weatherData: {
     temperature: Number,
     humidity: Number,
-    rainfall: Number,
+    rainfall: Number
   },
   predictedCrop: {
     type: String,
@@ -23,7 +29,11 @@ const cropPredictionSchema = new mongoose.Schema({
   },
   confidenceScore: {
     type: Number
-  }
+  },
+  alternatives: [{
+    crop: String,
+    confidence: Number
+  }]
 }, {
   timestamps: true
 });

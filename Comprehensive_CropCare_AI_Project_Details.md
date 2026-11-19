@@ -1,7 +1,7 @@
 # CropCare AI - Comprehensive Project Walkthrough & Architecture Plan
 
 ## 1. Introduction & Project Vision
-**CropCare AI** is a comprehensive agricultural assistant designed to help farmers make data-driven decisions. The platform leverages Machine Learning (ML) to provide personalized crop recommendations based on soil metrics and environmental conditions, and uses advanced Generative AI to detect plant diseases from leaf images. 
+**CropCare AI** is a comprehensive agricultural assistant designed to help farmers make data-driven decisions. The platform leverages Machine Learning (ML) to provide personalized crop recommendations based on soil metrics and environmental conditions. 
 
 This document serves as the complete walkthrough of what has been built and the exact architecture plan we are following for the backend and database.
 
@@ -12,7 +12,7 @@ Our platform utilizes a modernized MERN stack combined with a dedicated Python m
 - **Frontend**: React.js, Vite, React Router, custom CSS, `lucide-react` for icons.
 - **Backend**: Node.js, Express.js.
 - **Database**: **MongoDB** (using Mongoose ORM) for flexible, document-based storage.
-- **Machine Learning Service**: Python, FastAPI, scikit-learn (Random Forest), Google Gemini API for disease analysis.
+- **Machine Learning Service**: Python, FastAPI, scikit-learn (Random Forest) for crop prediction.
 - **Security & Auth**: JSON Web Tokens (JWT) & bcryptjs for encrypted passwords.
 
 ---
@@ -43,32 +43,24 @@ The platform handles two distinct types of users to ensure proper data isolation
 
 ## 4. Core ML Capabilities & Optimized Workflows
 
-### A. Crop Recommendation Engine
+### Crop Recommendation Engine
 - **Input (Smart Weather Integration)**: The farmer enters soil metrics (Nitrogen, Phosphorus, Potassium, pH). Instead of manually entering weather, the system uses **GPS/Location to fetch real-time weather data** (Temperature, Humidity, Rainfall) via an external Weather API.
 - **Processing**: The Node.js backend forwards this combined data to the Python ML Service, running a Random Forest model.
-- **Output**: Predicts the best crop to grow, returns a **Confidence Score**, and saves the result to the farmer's history.
-
-### B. Highly Optimized Plant Disease Detection
-To save server space and guarantee high accuracy, we implemented a specialized workflow for disease detection:
-1. **User Input for Accuracy**: Since there are infinite types of plants, the farmer manually enters the **Plant Name** (e.g., "Tomato") in a text field and uploads the leaf image. This ensures 100% accuracy for historical tracking.
-2. **No Image Storage**: The uploaded leaf image is sent to the backend as a temporary base64 string.
-3. **Targeted AI Analysis**: The backend forwards the plant name and the image string to the Python ML Service. The **Gemini AI** focuses purely on analyzing the leaf to find the specific disease for that plant.
-4. **Pesticide & Medicine Recommendations**: Gemini identifies the disease and recommends specific pesticides, medicines, and actionable remedies to treat it.
-5. **Data Persistence**: Once the analysis is complete, the image is **immediately discarded** from memory. We only save the **text output** (Farmer's Plant Name, Disease Name, Confidence, and Recommended Treatments) to the MongoDB database so the farmer can review these insights later.
+- **Output**: Predicts the best crop to grow, returns a **Confidence Score**, and saves the result to the farmer's history in MongoDB.
 
 ---
 
 ## 5. System Flowchart
-This flowchart shows the complete process, including the smart weather fetching and the manual plant name entry for accurate disease detection.
+This flowchart shows the complete process, including authentication, role separation (Admin vs Farmer), smart weather fetching, and ML crop prediction.
 
-![System Flowchart](C:/Users/Lenovo/.gemini/antigravity-ide/brain/f99c3e54-6933-458b-83cb-e265bafb1f8c/flowchart.png)
+![System Flowchart](./flowchart.png)
 
 ---
 
 ## 6. High-Level Design (HLD) Architecture
-This High-Level Design (HLD) diagram visualizes the complete macro-architecture of the system. It illustrates exactly how the Frontend (React), Node.js API Gateway, MongoDB, ML Microservice, and external APIs (Weather & Google Gemini AI) are physically connected to create the entire platform.
+This High-Level Design (HLD) diagram visualizes the complete macro-architecture of the system. It illustrates how the Frontend (React), Node.js API Gateway, MongoDB, ML Microservice, and external Weather API are physically connected.
 
-![High-Level Design](C:/Users/Lenovo/.gemini/antigravity-ide/brain/f99c3e54-6933-458b-83cb-e265bafb1f8c/hld.png)
+![High-Level Design](./hld.png)
 
 ---
 
@@ -85,4 +77,3 @@ This High-Level Design (HLD) diagram visualizes the complete macro-architecture 
 ### Farmer Routes (Protected)
 - `GET /api/user/history` - Fetch farmer's past predictions (sorted by date/timestamp)
 - `POST /api/predict/crop` - Submit soil data -> Analyze -> Save to DB -> Return recommended crop
-- `POST /api/predict/disease` - Submit leaf image -> Analyze with Gemini -> Discard image -> Save text & remedies to DB -> Return disease & treatment plan

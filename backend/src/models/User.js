@@ -18,6 +18,16 @@ const userSchema = new mongoose.Schema({
     type: String,
     enum: ['Farmer', 'Admin'],
     default: 'Farmer'
+  },
+  securityQuestion: {
+    type: String,
+    required: true,
+    default: 'What is your favorite color?'
+  },
+  securityAnswer: {
+    type: String,
+    required: true,
+    default: 'green'
   }
 }, {
   timestamps: true

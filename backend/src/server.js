@@ -1,27 +1,47 @@
 const express = require("express");
 const cors = require("cors");
+const bcrypt = require("bcryptjs");
 require("dotenv").config();
 
 const authRoutes = require("./routes/auth.routes");
 const cropRoutes = require("./routes/crop.routes");
-const diseaseRoutes = require("./routes/disease.routes");
 const dashboardRoutes = require("./routes/dashboard.routes");
 const adminRoutes = require("./routes/admin.routes");
 const connectDB = require("./config/db");
+const User = require("./models/User");
 
 const app = express();
 
-// ─── Connect to Database ──────────────────────────────────────
-connectDB();
+// ─── Connect to Database & Seed Admin ─────────────────────────
+async function initialize() {
+  await connectDB();
+  try {
+    const adminExists = await User.findOne({ role: "Admin" });
+    if (!adminExists) {
+      const hashed = await bcrypt.hash("admin123", 10);
+      await User.create({
+        name: "CropCare Admin",
+        email: "admin@cropcare.ai",
+        password: hashed,
+        role: "Admin",
+        securityQuestion: "What is your favorite color?",
+        securityAnswer: "green"
+      });
+      console.log("🌱 Default Admin account initialized: admin@cropcare.ai / admin123");
+    }
+  } catch (seedErr) {
+    console.warn("Could not seed default admin:", seedErr.message);
+  }
+}
+initialize();
 
 // ─── Middleware ───────────────────────────────────────────────
-app.use(cors({ origin: ["http://localhost:5173", "http://localhost:5174"], credentials: true }));
+app.use(cors({ origin: true, credentials: true }));
 app.use(express.json({ limit: "10mb" }));
 
 // ─── Routes ──────────────────────────────────────────────────
 app.use("/api/auth", authRoutes);
 app.use("/api/crop", cropRoutes);
-app.use("/api/disease", diseaseRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/admin", adminRoutes);
 
@@ -38,6 +58,10 @@ app.use((err, req, res, next) => {
 
 // ─── Start Server ────────────────────────────────────────────
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🌱 CropCare AI backend running on http://localhost:${PORT}`);
-});
+if (process.env.NODE_ENV !== "test" && require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`🌱 CropCare AI backend running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

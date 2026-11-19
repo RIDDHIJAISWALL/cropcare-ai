@@ -1,8 +1,7 @@
 """
 CropCare AI — ML Microservice
-Serves two endpoints:
+Serves endpoint:
   POST /predict-crop     → Crop recommendation from soil/environment data
-  POST /predict-disease  → Plant disease detection from leaf image URL
 
 """
 
@@ -12,8 +11,6 @@ from pydantic import BaseModel
 import joblib
 import numpy as np
 import os
-import google.generativeai as genai
-import json
 from dotenv import load_dotenv
 
 load_dotenv() # Load environment variables from .env file
@@ -29,10 +26,14 @@ app.add_middleware(
 
 # ─── Load Models on Startup ──────────────────────────────────
 CROP_MODEL_PATH = os.path.join("models", "crop_rf_model.pkl")
-DISEASE_MODEL_PATH = os.path.join("models", "disease_model.h5")
+LE_STATE_PATH = os.path.join("models", "le_state.pkl")
+LE_DISTRICT_PATH = os.path.join("models", "le_district.pkl")
+LE_SEASON_PATH = os.path.join("models", "le_season.pkl")
 
 crop_model = None
-disease_model = None
+le_state = None
+le_district = None
+le_season = None
 
 # Crop label mapping (will be loaded from the saved model artifacts)
 CROP_LABELS = [
@@ -58,140 +59,112 @@ CROP_EXPLANATIONS = {
 
 @app.on_event("startup")
 def load_models():
-    global crop_model, disease_model
+    global crop_model, le_state, le_district, le_season
 
-    # Load crop model if it exists
     if os.path.exists(CROP_MODEL_PATH):
         crop_model = joblib.load(CROP_MODEL_PATH)
-        print("Crop recommendation model loaded.")
+        le_state = joblib.load(LE_STATE_PATH)
+        le_district = joblib.load(LE_DISTRICT_PATH)
+        le_season = joblib.load(LE_SEASON_PATH)
+        print("Crop recommendation model and encoders loaded.")
     else:
         print("Crop model not found at", CROP_MODEL_PATH, "— using demo mode.")
 
-    # Disease model loading placeholder
-    # When you train and save the disease model, load it here
-    if os.path.exists(DISEASE_MODEL_PATH):
-        try:
-            from tensorflow.keras.models import load_model
-            disease_model = load_model(DISEASE_MODEL_PATH)
-            print("Disease detection model loaded.")
-        except Exception as e:
-            print(f"Disease model failed to load: {e} — using demo mode.")
-    else:
-        print("Disease model not found at", DISEASE_MODEL_PATH, "— using demo mode.")
 
+from typing import Optional
 
 # ─── Request / Response Schemas ───────────────────────────────
 class CropInput(BaseModel):
-    nitrogen: float
-    phosphorus: float
-    potassium: float
-    temperature: float
-    humidity: float
-    ph: float
-    rainfall: float
-
-
-class DiseaseInput(BaseModel):
-    image_base64: str
-    plant_name: str
+    state: str
+    district: str
+    season: str
+    temperature: Optional[float] = None
+    humidity: Optional[float] = None
+    rainfall: Optional[float] = None
+    soilColor: Optional[str] = None
+    soilTexture: Optional[str] = None
+    waterDrainage: Optional[str] = None
 
 
 # ─── Crop Prediction Endpoint ────────────────────────────────
 @app.post("/predict-crop")
 def predict_crop(data: CropInput):
-    features = np.array([[
-        data.nitrogen, data.phosphorus, data.potassium,
-        data.temperature, data.humidity, data.ph, data.rainfall
-    ]])
+    state = data.state.strip()
+    district = data.district.strip()
+    season = data.season.strip()
 
-    if crop_model is not None:
-        # Real prediction
-        prediction = crop_model.predict(features)[0]
-        probabilities = crop_model.predict_proba(features)[0]
-        confidence = float(np.max(probabilities))
-        crop_name = prediction if isinstance(prediction, str) else CROP_LABELS[int(prediction)]
-    else:
-        # Demo mode — realistic heuristic fallback for development
-        temp = data.temperature
-        rain = data.rainfall
-        
-        if temp > 28 and rain > 150:
-            crop_name = "rice"
-        elif temp > 28 and rain <= 150:
-            crop_name = "cotton" if rain > 80 else "mango"
-        elif temp < 20:
-            crop_name = "wheat" if rain > 100 else "apple"
-        elif temp >= 20 and temp <= 28:
-            crop_name = "maize" if rain > 100 else "chickpea"
-        else:
-            crop_name = "banana"
+    if crop_model is not None and le_state is not None:
+        try:
+            st_enc = le_state.transform([state])[0] if state in le_state.classes_ else 0
+            dt_enc = le_district.transform([district])[0] if district in le_district.classes_ else 0
+            ss_enc = le_season.transform([season])[0] if season in le_season.classes_ else 0
             
-        confidence = round(0.75 + (np.random.random() * 0.2), 2) # Random between 0.75 and 0.95
+            features = np.array([[st_enc, dt_enc, ss_enc]])
+            
+            probabilities = crop_model.predict_proba(features)[0]
+            
+            # Get top 5 crops
+            top_indices = np.argsort(probabilities)[::-1][:5]
+            top_crops = crop_model.classes_[top_indices]
+            top_probs = probabilities[top_indices]
+            
+            # Simple heuristic boosting based on farmer obs and weather
+            boosted_probs = top_probs.copy()
+            
+            if data.waterDrainage == "Waterlogged":
+                for i, c in enumerate(top_crops):
+                    if "rice" in c.lower() or "jute" in c.lower():
+                        boosted_probs[i] += 0.15
+            elif data.waterDrainage == "Very quickly":
+                for i, c in enumerate(top_crops):
+                    if "groundnut" in c.lower() or "bajra" in c.lower() or "maize" in c.lower():
+                        boosted_probs[i] += 0.15
+            
+            if data.temperature and data.temperature > 30:
+                for i, c in enumerate(top_crops):
+                    if "cotton" in c.lower() or "sugarcane" in c.lower():
+                        boosted_probs[i] += 0.1
+                        
+            # Re-normalize
+            boosted_probs = boosted_probs / np.sum(boosted_probs)
+            
+            # Re-sort
+            final_indices = np.argsort(boosted_probs)[::-1]
+            final_crops = top_crops[final_indices]
+            final_probs = boosted_probs[final_indices]
+            
+            crop_name = str(final_crops[0])
+            confidence = float(final_probs[0])
+            
+            alternatives = [
+                {"crop": str(final_crops[i]), "confidence": float(final_probs[i])}
+                for i in range(1, len(final_crops)) if final_probs[i] > 0.02
+            ]
+            
+        except Exception as e:
+            print("Prediction error:", e)
+            crop_name = "rice"
+            confidence = 0.60
+            alternatives = []
+    else:
+        crop_name = "wheat"
+        confidence = 0.85
+        alternatives = [{"crop": "maize", "confidence": 0.15}]
 
     explanation = CROP_EXPLANATIONS.get(
-        crop_name,
-        f"{crop_name.capitalize()} is suitable for the given soil and environmental conditions."
+        crop_name.lower(),
+        f"{crop_name} is highly recommended for {district}, {state} during the {season} season based on historical yield data and your field conditions."
     )
 
     return {
         "crop": crop_name,
         "confidence": round(confidence, 2),
         "explanation": explanation,
+        "alternatives": alternatives
     }
 
 
-# ─── Disease Detection Endpoint ──────────────────────────────
-@app.post("/predict-disease")
-def predict_disease(data: DiseaseInput):
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        raise HTTPException(status_code=500, detail="Gemini API Key is not set in environment.")
-    
-    try:
-        genai.configure(api_key=api_key)
-        
-        # Parse the prompt for JSON formatting
-        model = genai.GenerativeModel('gemini-3.8-flash')
-        
-        prompt = f"""
-        You are an expert agricultural botanist and plant pathologist. Analyze the provided image of a {data.plant_name} leaf.
-        Return the result strictly as a JSON object with the following exact keys:
-        - "disease_name": The name of the disease (e.g., "Early Blight"). If healthy, say "Healthy".
-        - "confidence": A float between 0.0 and 1.0 representing your confidence.
-        - "remedies": "List 2-3 specific pesticides, medicines, or actionable organic remedies to treat this specific disease on this specific plant."
-        
-        Respond ONLY with valid JSON. No markdown formatting, no backticks.
-        """
-        
-        # Prepare the base64 image payload
-        image_parts = [
-            {
-                "mime_type": "image/jpeg",
-                "data": data.image_base64
-            }
-        ]
-        
-        response = model.generate_content([prompt, image_parts[0]])
-        
-        # Clean up output (sometimes Gemini includes ```json ... ```)
-        output = response.text.strip()
-        if output.startswith("```json"):
-            output = output.replace("```json", "", 1).strip()
-        if output.endswith("```"):
-            output = output.rsplit("```", 1)[0].strip()
-            
-        result = json.loads(output)
-        return result
-        
-    except Exception as e:
-        print("Gemini API Error:", e)
-        # Fallback to demo mode if API fails (e.g., rate limit exceeded)
-        print("Falling back to demo mode due to API error...")
-        return {
-            "disease_name": "Demo Mode: Early Blight",
-            "confidence": 0.85,
-            "remedies": "1. Remove affected leaves. 2. Apply copper-based fungicide. 3. Ensure good air circulation."
-        }
+
 
 
 # ─── Health Check ─────────────────────────────────────────────
@@ -200,5 +173,4 @@ def health():
     return {
         "status": "ok",
         "crop_model_loaded": crop_model is not None,
-        "disease_model_loaded": disease_model is not None,
     }

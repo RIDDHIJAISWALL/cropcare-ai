@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
-import { Sprout, LayoutDashboard, Leaf, FlaskConical, LogOut, User, Menu, X } from "lucide-react";
+import { Sprout, LayoutDashboard, FlaskConical, LogOut, User, Menu, X } from "lucide-react";
 import { useState } from "react";
 import "./Header.css";
 
@@ -31,29 +31,32 @@ export default function Header() {
 
         {/* Navigation */}
         <nav className={`header-nav ${menuOpen ? "open" : ""}`}>
-          <Link to="/crop-recommendation" className="nav-link" onClick={() => setMenuOpen(false)}>
-            <FlaskConical size={18} />
-            Crop Predict
-          </Link>
-          <Link to="/disease-detection" className="nav-link" onClick={() => setMenuOpen(false)}>
-            <Leaf size={18} />
-            Disease Detect
-          </Link>
-
           {user ? (
             <>
-              <Link to="/dashboard" className="nav-link" onClick={() => setMenuOpen(false)}>
-                <LayoutDashboard size={18} />
-                Dashboard
-              </Link>
-              {user.role === "admin" && (
-                <Link to="/admin" className="nav-link" onClick={() => setMenuOpen(false)}>
-                  <User size={18} />
-                  Admin
-                </Link>
+              {user.role === "Admin" ? (
+                <>
+                  <Link to="/admin" className="nav-link" onClick={() => setMenuOpen(false)}>
+                    <User size={18} />
+                    Admin Panel
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link to="/crop-recommendation" className="nav-link" onClick={() => setMenuOpen(false)}>
+                    <FlaskConical size={18} />
+                    Crop Predict
+                  </Link>
+                  <Link to="/dashboard" className="nav-link" onClick={() => setMenuOpen(false)}>
+                    <LayoutDashboard size={18} />
+                    Dashboard
+                  </Link>
+                </>
               )}
               <div className="nav-user">
-                <span className="nav-user-name">{user.name}</span>
+                <Link to="/profile" className="nav-user-name" onClick={() => setMenuOpen(false)} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <User size={16} />
+                  {user.name}
+                </Link>
                 <button className="btn btn-sm btn-secondary" onClick={handleLogout}>
                   <LogOut size={16} />
                   Logout

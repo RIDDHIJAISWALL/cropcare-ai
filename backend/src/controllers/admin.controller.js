@@ -1,6 +1,5 @@
 const User = require("../models/User");
 const CropPrediction = require("../models/CropPrediction");
-const DiseasePrediction = require("../models/DiseasePrediction");
 
 // ─── Get All Farmers ─────────────────────────────────────────
 async function getAllFarmers(req, res) {
@@ -20,9 +19,8 @@ async function deleteFarmer(req, res) {
     const user = await User.findById(id);
     if (!user) return res.status(404).json({ error: "User not found." });
 
-    // Optional: Delete their history too
+    // Delete their history
     await CropPrediction.deleteMany({ user: id });
-    await DiseasePrediction.deleteMany({ user: id });
     await User.findByIdAndDelete(id);
 
     res.json({ message: "Farmer and all related data deleted successfully." });

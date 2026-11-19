@@ -7,8 +7,8 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import CropRecommendation from "./pages/CropRecommendation";
-import DiseaseDetection from "./pages/DiseaseDetection";
 import Dashboard from "./pages/Dashboard";
+import Profile from "./pages/Profile";
 import Admin from "./pages/Admin";
 
 // Protected route wrapper
@@ -39,11 +39,12 @@ function AppRoutes() {
           <Route path="/crop-recommendation" element={
             <ProtectedRoute><CropRecommendation /></ProtectedRoute>
           } />
-          <Route path="/disease-detection" element={
-            <ProtectedRoute><DiseaseDetection /></ProtectedRoute>
-          } />
+
           <Route path="/dashboard" element={
             <ProtectedRoute><Dashboard /></ProtectedRoute>
+          } />
+          <Route path="/profile" element={
+            <ProtectedRoute><Profile /></ProtectedRoute>
           } />
           <Route path="/admin" element={
             <AdminRoute><Admin /></AdminRoute>

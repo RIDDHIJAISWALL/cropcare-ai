@@ -19,7 +19,7 @@ export default function Register() {
     e.preventDefault();
     setLoading(true);
     try {
-      await register(form.name, form.email, form.password, form.location);
+      await register(form.name, form.email, form.password, form.location, form.securityQuestion || "What is your favorite color?", form.securityAnswer);
       toast.success("Account created! 🌱");
       navigate("/dashboard");
     } catch (err) {
@@ -90,16 +90,27 @@ export default function Register() {
             </div>
 
             <div className="form-group">
-              <label className="input-label">Location (optional)</label>
+              <label className="input-label">Security Question (For Password Reset)</label>
+              <select name="securityQuestion" className="input-field" value={form.securityQuestion || "What is your favorite color?"} onChange={handleChange} style={{ paddingLeft: '1rem' }}>
+                <option value="What is your favorite color?">What is your favorite color?</option>
+                <option value="What is your favorite childhood pet's name?">What is your favorite childhood pet's name?</option>
+                <option value="What city were you born in?">What city were you born in?</option>
+                <option value="What is your favorite food?">What is your favorite food?</option>
+              </select>
+            </div>
+
+            <div className="form-group">
+              <label className="input-label">Security Answer</label>
               <div className="input-with-icon">
-                <MapPin size={18} className="input-icon" />
+                <Lock size={18} className="input-icon" />
                 <input
                   type="text"
-                  name="location"
+                  name="securityAnswer"
                   className="input-field"
-                  placeholder="e.g., Maharashtra, India"
-                  value={form.location}
+                  placeholder="Your answer"
+                  value={form.securityAnswer || ""}
                   onChange={handleChange}
+                  required
                 />
               </div>
             </div>
