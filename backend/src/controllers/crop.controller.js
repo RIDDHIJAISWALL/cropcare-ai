@@ -61,15 +61,15 @@ async function predictCrop(req, res) {
       console.log(`Connecting to ML service at: ${ML_SERVICE_URL}/predict-crop`);
       const mlResponse = await axios.post(`${ML_SERVICE_URL}/predict-crop`, {
         state, district, season, soilColor, soilTexture, waterDrainage, temperature, humidity, rainfall
-      }, {
-        timeout: 12000,
+    }, {
+      timeout: 12000,
         headers: {
-          "bypass-tunnel-reminder": "true",
+        "bypass-tunnel-reminder": "true",
           "Bypass-Tunnel-Reminder": "true",
-          "User-Agent": "CropCare-AI-Gateway",
-          "Content-Type": "application/json"
-        }
-      });
+            "User-Agent": "CropCare-AI-Gateway",
+              "Content-Type": "application/json"
+      }
+    });
 
       if (mlResponse && mlResponse.data && mlResponse.data.crop) {
         console.log("✅ Successfully received prediction from Python ML service!");
@@ -133,85 +133,85 @@ async function predictCrop(req, res) {
             else if (/cotton|watermelon/i.test(b.crop)) b.score *= 0.6;
           });
         }
+      }
+
+      // Sort descending by calculated score
+      boosted.sort((a, b) => b.score - a.score);
+
+      const topChoice = boosted[0];
+      predictedCrop = formatCropName(topChoice.crop);
+
+      // Calculate realistic statistical confidence percentage
+      const rawProb = topChoice.score;
+      confidence = Math.min(0.94, Math.max(0.72, Math.round((0.68 + rawProb * 0.40) * 100) / 100));
+
+      // Extract alternatives
+      alternatives = boosted.slice(1, 4).map((b, idx) => {
+        const altScore = Math.max(0.08, Math.round((confidence * (b.score / (topChoice.score || 1)) * (0.65 - idx * 0.12)) * 100) / 100);
+        return {
+          crop: formatCropName(b.crop),
+          confidence: altScore
+        };
+      });
+
+      // Scientific explanation
+      const keyLow = topChoice.crop.toLowerCase();
+      const baseExp = CROP_EXPLANATIONS[keyLow] ||
+        `${predictedCrop} is strongly suited for ${district || state || 'your region'} in the ${season || 'current'} season based on agro-climatic historical yield patterns.`;
+
+      explanation = baseExp;
     }
 
-    // Sort descending by calculated score
-    boosted.sort((a, b) => b.score - a.score);
-
-    const topChoice = boosted[0];
-    predictedCrop = formatCropName(topChoice.crop);
-
-    // Calculate realistic statistical confidence percentage
-    const rawProb = topChoice.score;
-    confidence = Math.min(0.94, Math.max(0.72, Math.round((0.68 + rawProb * 0.40) * 100) / 100));
-
-    // Extract alternatives
-    alternatives = boosted.slice(1, 4).map((b, idx) => {
-      const altScore = Math.max(0.08, Math.round((confidence * (b.score / (topChoice.score || 1)) * (0.65 - idx * 0.12)) * 100) / 100);
-      return {
-        crop: formatCropName(b.crop),
-        confidence: altScore
-      };
-    });
-
-    // Scientific explanation
-    const keyLow = topChoice.crop.toLowerCase();
-    const baseExp = CROP_EXPLANATIONS[keyLow] ||
-      `${predictedCrop} is strongly suited for ${district || state || 'your region'} in the ${season || 'current'} season based on agro-climatic historical yield patterns.`;
-
-    explanation = baseExp;
-  }
-
-  // 3. Dynamic Field Advisory Insights
-  const actionSuggestions = [];
-  if (waterDrainage === "Waterlogged") {
-    actionSuggestions.push("Soil shows heavy water retention; ensure sub-surface trenching to prevent root asphyxiation unless cultivating semi-aquatic crops.");
-  } else if (waterDrainage === "Very quickly") {
-    actionSuggestions.push("Soil drains rapidly; apply organic mulch and practice frequent drip irrigation to conserve root zone moisture.");
-  }
+    // 3. Dynamic Field Advisory Insights
+    const actionSuggestions = [];
+    if (waterDrainage === "Waterlogged") {
+      actionSuggestions.push("Soil shows heavy water retention; ensure sub-surface trenching to prevent root asphyxiation unless cultivating semi-aquatic crops.");
+    } else if (waterDrainage === "Very quickly") {
+      actionSuggestions.push("Soil drains rapidly; apply organic mulch and practice frequent drip irrigation to conserve root zone moisture.");
+    }
 
     const tempNum = parseFloat(temperature);
     if (!isNaN(tempNum) && tempNum > 35) {
       actionSuggestions.push("Elevated temperatures detected; irrigate during early morning or evening hours to minimize evapotranspiration stress.");
     }
 
-      const humidNum = parseFloat(humidity);
-      if (!isNaN(humidNum) && humidNum > 80) {
-        actionSuggestions.push("High atmospheric humidity increases foliar fungal disease risks; inspect lower leaves regularly and maintain adequate spacing.");
-      }
-
-      if (actionSuggestions.length > 0) {
-        explanation += " " + actionSuggestions.join(" ");
-      }
-
-      // 4. Persist Prediction Event to MongoDB Atlas
-      try {
-        await CropPrediction.create({
-          user: req.user.id,
-          locationData: { state, district },
-          season,
-          farmerObservations: { soilColor, soilTexture, waterDrainage },
-          weatherData: { temperature: temperature || null, humidity: humidity || null, rainfall: rainfall || null },
-          predictedCrop,
-          confidenceScore: confidence,
-          alternatives
-        });
-      } catch (saveErr) {
-        console.warn("DB save warning (non-fatal):", saveErr.message);
-      }
-
-      // 5. Send complete prediction payload to UI
-      res.json({
-        crop: predictedCrop,
-        confidence,
-        explanation,
-        alternatives,
-        message: "Prediction calculated successfully",
-      });
-    } catch (err) {
-      console.error("Crop prediction error:", err.message);
-      res.status(500).json({ error: "Failed to get crop recommendation." });
+    const humidNum = parseFloat(humidity);
+    if (!isNaN(humidNum) && humidNum > 80) {
+      actionSuggestions.push("High atmospheric humidity increases foliar fungal disease risks; inspect lower leaves regularly and maintain adequate spacing.");
     }
-  }
 
-  module.exports = { predictCrop };
+    if (actionSuggestions.length > 0) {
+      explanation += " " + actionSuggestions.join(" ");
+    }
+
+    // 4. Persist Prediction Event to MongoDB Atlas
+    try {
+      await CropPrediction.create({
+        user: req.user.id,
+        locationData: { state, district },
+        season,
+        farmerObservations: { soilColor, soilTexture, waterDrainage },
+        weatherData: { temperature: temperature || null, humidity: humidity || null, rainfall: rainfall || null },
+        predictedCrop,
+        confidenceScore: confidence,
+        alternatives
+      });
+    } catch (saveErr) {
+      console.warn("DB save warning (non-fatal):", saveErr.message);
+    }
+
+    // 5. Send complete prediction payload to UI
+    res.json({
+      crop: predictedCrop,
+      confidence,
+      explanation,
+      alternatives,
+      message: "Prediction calculated successfully",
+    });
+  } catch (err) {
+    console.error("Crop prediction error:", err.message);
+    res.status(500).json({ error: "Failed to get crop recommendation." });
+  }
+}
+
+module.exports = { predictCrop };

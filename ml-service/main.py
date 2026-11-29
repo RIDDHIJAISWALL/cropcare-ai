@@ -174,3 +174,14 @@ def health():
         "status": "ok",
         "crop_model_loaded": crop_model is not None,
     }
+
+
+
+#  Terminal 1: Run your Python ML service:
+# powershell
+# cd C:\Users\Lenovo\.gemini\antigravity-ide\scratch\cropcare-ai\ml-service
+# .\venv\Scripts\python.exe -m uvicorn main:app --port 8000
+# Terminal 2: Run the bridge command:
+# powershell
+# npx localtunnel --port 8000
+# (Copy the URL it gives you, e.g., https://cropcare-fastapi.loca.lt, and paste it into ML_SERVICE_URL in your Vercel Backend settings).
