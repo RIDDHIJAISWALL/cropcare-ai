@@ -5,7 +5,8 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "ml:tunnel": "node scripts/start-ml-tunnel.js"
   },
   "dependencies": {
     "axios": "^1.20.0",

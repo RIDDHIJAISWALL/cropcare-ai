@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 
 const verifyToken = (req, res, next) => {
@@ -23,4 +24,21 @@ const verifyAdmin = (req, res, next) => {
   });
 };
 
-module.exports = { verifyToken, verifyAdmin };
+const verifyMlSync = (req, res, next) => {
+  const configuredSecret = process.env.ML_SYNC_SECRET;
+  const providedSecret = req.header("x-ml-sync-key");
+
+  if (configuredSecret && providedSecret) {
+    const a = Buffer.from(configuredSecret);
+    const b = Buffer.from(providedSecret);
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+      req.syncActor = "ml-sync-key";
+      return next();
+    }
+    return res.status(403).json({ error: "Invalid ML sync key." });
+  }
+
+  return verifyAdmin(req, res, next);
+};
+
+module.exports = { verifyToken, verifyAdmin, verifyMlSync };

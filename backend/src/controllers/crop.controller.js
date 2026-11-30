@@ -2,8 +2,7 @@ const path = require("path");
 const fs = require("fs");
 const axios = require("axios");
 const CropPrediction = require("../models/CropPrediction");
-
-const ML_SERVICE_URL = process.env.ML_SERVICE_URL || "http://127.0.0.1:8000";
+const { resolveMlServiceUrl } = require("../utils/mlConfig");
 
 // Load trained Random Forest ML knowledgebase
 let mlKnowledge = {};
@@ -58,8 +57,9 @@ async function predictCrop(req, res) {
     // 1. Attempt to connect to external Python ML microservice first if available
     let mlSuccess = false;
     try {
-      console.log(`Connecting to ML service at: ${ML_SERVICE_URL}/predict-crop`);
-      const mlResponse = await axios.post(`${ML_SERVICE_URL}/predict-crop`, {
+      const { url: mlServiceUrl, source: mlUrlSource } = await resolveMlServiceUrl();
+      console.log(`Connecting to ML service (${mlUrlSource}) at: ${mlServiceUrl}/predict-crop`);
+      const mlResponse = await axios.post(`${mlServiceUrl}/predict-crop`, {
         state, district, season, soilColor, soilTexture, waterDrainage, temperature, humidity, rainfall
     }, {
       timeout: 12000,
