@@ -199,11 +199,3 @@ Open the local URL printed by Vite (usually `http://localhost:5173`).
 - `POST /predict-crop` — Returns primary crop, confidence score, explanation, and top alternatives
 - `GET /health` — Service health and model load status
 
----
-
-## 🌍 Sustainable Development Goals (SDGs) Alignment
-
-- **SDG 2 — Zero Hunger:** Supports food security through informed, data-driven crop selection.
-- **SDG 12 — Responsible Consumption and Production:** Promotes efficient use of agricultural resources, water, and inputs.
-- **SDG 13 — Climate Action:** Incorporates real-time weather updates for climate-aware crop planning.
-- **SDG 15 — Life on Land:** Encourages sustainable land-use practices suited to local soil conditions.
