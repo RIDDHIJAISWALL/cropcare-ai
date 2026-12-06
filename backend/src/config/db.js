@@ -1,7 +1,5 @@
 const mongoose = require('mongoose');
 
-const DEFAULT_MONGO_URI = "mongodb+srv://riddhijaiswal1406_db_user:Riddhi1406@gullyeatscluster.uhjsulm.mongodb.net/cropcare_db?appName=GullyEatsCluster";
-
 let isConnecting = false;
 
 const connectDB = async () => {
@@ -10,11 +8,12 @@ const connectDB = async () => {
     return mongoose.connection;
   }
 
-    if (isConnecting) return;
-    isConnecting = true;
+  if (isConnecting) return;
+  isConnecting = true;
 
-    const uri = process.env.MONGO_URI || DEFAULT_MONGO_URI;
+  const uri = process.env.MONGO_URI;
 
+  if (uri) {
     try {
       console.log('Connecting to MongoDB Atlas...');
       const conn = await mongoose.connect(uri, {
@@ -27,20 +26,24 @@ const connectDB = async () => {
       console.warn(`⚠️ MongoDB Atlas Connection Warning: ${atlasError.message}`);
       isConnecting = false;
     }
+  } else {
+    console.warn('⚠️ MONGO_URI environment variable is not set.');
+    isConnecting = false;
+  }
 
-    // Only fall back to MongoMemoryServer in local development (not in Vercel serverless)
-    if (!process.env.VERCEL) {
-      try {
-        const { MongoMemoryServer } = require('mongodb-memory-server');
-        const mongoServer = await MongoMemoryServer.create();
-        const memoryUri = mongoServer.getUri();
-        const conn = await mongoose.connect(memoryUri);
-        console.log(`✅ Local In-Memory MongoDB Connected: ${conn.connection.host}`);
-        return conn;
-      } catch (fallbackError) {
-        console.error(`⚠️ In-Memory MongoDB warning: ${fallbackError.message}`);
-      }
+  // Only fall back to MongoMemoryServer in local development (not in Vercel serverless)
+  if (!process.env.VERCEL) {
+    try {
+      const { MongoMemoryServer } = require('mongodb-memory-server');
+      const mongoServer = await MongoMemoryServer.create();
+      const memoryUri = mongoServer.getUri();
+      const conn = await mongoose.connect(memoryUri);
+      console.log(`✅ Local In-Memory MongoDB Connected: ${conn.connection.host}`);
+      return conn;
+    } catch (fallbackError) {
+      console.error(`⚠️ In-Memory MongoDB warning: ${fallbackError.message}`);
     }
-  };
+  }
+};
 
-  module.exports = connectDB;
+module.exports = connectDB;
